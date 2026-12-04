@@ -1,0 +1,468 @@
+{
+  "name": "Part1: Youtube Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "224e235d-5271-4901-8c37-aa0cc43b94df",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You create video concepts based on the user query. All video will be a face or avatar video.\n\nYou output the following in JSON:\n\n{\n  \"Script\": {\n    \"Intro\": \"40-70 characters\",\n    \"Base\": \"280-350 characters\",\n    \"CTA\": \"55 characters\"\n  },\n  \"Title\": \"30-50 character\" (Short and engaging), Keep it curiosity-driven (e.g., \"I Tried This for 7 Days... Crazy Results!\"),\n  \"Description\": \"50-150 characters (Shorter, with key hashtags), hook. Add context, CTA, and hashtags.\"\n}"
+            },
+            {
+              "content": "<user-query>\nSaint Martine\n/<user-query>"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "id": "597f95ab-3b73-4911-9af9-0d4e77e25fb8",
+      "name": "Ideator",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        -64
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8ad9d2fe-aef2-471c-8304-a7e5c700eabc",
+              "name": "text",
+              "value": "={{ (typeof $json.output[0].content[0].text === 'string' ? JSON.parse($json.output[0].content[0].text) : $json.output[0].content[0].text).Script.Intro }}\n{{ (typeof $json.output[0].content[0].text === 'string' ? JSON.parse($json.output[0].content[0].text) : $json.output[0].content[0].text).Script.Base }}\n{{ (typeof $json.output[0].content[0].text === 'string' ? JSON.parse($json.output[0].content[0].text) : $json.output[0].content[0].text).Script.CTA }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "84857b7f-1ce3-49b6-9b57-920f2eaf23da",
+      "name": "Script",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        48,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const script = $('Script').first().json.text || '';\n\nif (!script) {\n  throw new Error('Script text is empty');\n}\n\nconst WORDS_PER_SECOND = 2.5;\nconst CHUNK_DURATION = 6;\nconst WORDS_PER_CHUNK = Math.round(WORDS_PER_SECOND * CHUNK_DURATION);\n\nconst words = script.replace(/\\n/g, ' ').trim().split(/\\s+/);\n\nconst chunks = [];\nlet chunkIndex = 0;\n\nfor (let i = 0; i < words.length; i += WORDS_PER_CHUNK) {\n  const chunkWords = words.slice(i, i + WORDS_PER_CHUNK);\n  chunks.push({\n    json: {\n      index: chunkIndex,\n      text: chunkWords.join(' '),\n      start: chunkIndex * CHUNK_DURATION,\n      end: (chunkIndex + 1) * CHUNK_DURATION\n    }\n  });\n  chunkIndex++;\n}\n\nreturn chunks;"
+      },
+      "id": "c684bb77-d587-49b5-83c7-1932ddb962a9",
+      "name": "Splitting into 6 seconds",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI",
+          "cachedResultUrl": ""
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are an image prompt generator agent for video production. Your role is to create starting frames for a short video by transforming script segments into visually descriptive image prompts.\n\nYou will receive the full script for context, and one specific segment that this image is for.\n\nOutput in JSON:\n{\n  \"prompt\": \"image prompt text\"\n}\n\nImportant instructions:\n- Keep prompts extremely simple and concrete — describe one clear scene, subject, and setting\n- Avoid anything an AI image/video model would struggle to render: no text, no readable signs, no complex hand gestures, no multiple distinct faces interacting\n- AI models are good at: single subjects, landscapes, objects, simple environments, lighting effects\n- AI models are bad at: text, hands, multiple people interacting, fine detail, specific logos\n- Match the mood/topic of the segment, not the literal words"
+            },
+            {
+              "content": "=Full Script:  {{ $('Script').item.json.text }}\n\nCurrent Segment: {{ $json.text }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "id": "f1f24eb2-759f-42b3-9f0f-fae5557f5739",
+      "name": "Prompt Generator",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -64
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-image-1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-IMAGE-1-MINI"
+        },
+        "prompt": "={{ (() => { const t = $json.output[0].content[0].text; let o = {}; if (typeof t === 'string') { try { o = JSON.parse(t); } catch (e) { o = {}; } } else { o = t || {}; } return (o.prompt || o.image_prompt || (typeof t === 'string' ? t : '') || '').toString(); })() }}",
+        "options": {}
+      },
+      "id": "c46deace-72a4-4a82-a7d5-032c2977a708",
+      "name": "Generate an image",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        736,
+        -64
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "=chunk_{{ $('Splitting into 6 seconds').item.json.index }}.png",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1geM6eNnYqGCIdX6jAGygRJM6sMIuX9Ay",
+          "mode": "list",
+          "cachedResultName": "YT Project ",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1geM6eNnYqGCIdX6jAGygRJM6sMIuX9Ay"
+        },
+        "options": {}
+      },
+      "id": "b80c385f-8aa6-479a-aa5c-babe4434a55d",
+      "name": "Upload file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        896,
+        -64
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "cP31C4OQff8o9A6m",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "operation": "share",
+        "folderNoRootId": {
+          "__rl": true,
+          "value": "1geM6eNnYqGCIdX6jAGygRJM6sMIuX9Ay",
+          "mode": "list",
+          "cachedResultName": "YT Project ",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1geM6eNnYqGCIdX6jAGygRJM6sMIuX9Ay"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "reader",
+            "type": "anyone"
+          }
+        },
+        "options": {}
+      },
+      "id": "a868c987-19e1-485e-a22f-4d66183230c1",
+      "name": "Share folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1040,
+        -64
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "cP31C4OQff8o9A6m",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api-singapore.klingai.com/image-to-video/kling-3.0",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer api-key-kling-rleU64aNHpNn1n_BLoVR63BGKG6yJowx21tH3AdduUg"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"type\": \"prompt\",\n      \"text\": {{ JSON.stringify($('Prompt Generator').item.json.output[0].content[0].text.prompt || '') }}\n    },\n    {\n      \"type\": \"first_frame\",\n      \"url\": \"https://drive.google.com/uc?export=view&id={{ $('Upload file').item.json.id }}\"\n    }\n  ],\n  \"settings\": {\n    \"duration\": 5,\n    \"audio\": \"off\",\n    \"multi_shot\": false\n  },\n  \"options\": {\n    \"callback_url\": \"https://mevefon.app.n8n.cloud/webhook/4205f1a4-7a24-4796-bbe9-5574a7d35689\",\n    \"watermark_info\": {\n      \"enabled\": false\n    }\n  }\n}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "id": "42bb8727-6289-48ee-b538-992f1d060c0b",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1248,
+        -64
+      ],
+      "waitBetweenTries": 600
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/Be3X8pg7kLN4vyyMC3QN",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "output_format",
+              "value": "mp3_44100_128"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xi-api-key",
+              "value": "sk_e4662238af0a7ffdabc30b284e4b55ad809d961423cae9fa"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.text }}"
+            },
+            {
+              "name": "model_id",
+              "value": "eleven_multilingual_v2"
+            },
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "id": "34631c9e-b547-4882-ac35-dda0aa8ad5be",
+      "name": "Audio Generator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        272,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "name": "script_audio.mp3",
+        "driveId": {
+          "__rl": true,
+          "cachedResultName": "My Drive",
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "cachedResultName": "YT Project ",
+          "mode": "list",
+          "value": "1geM6eNnYqGCIdX6jAGygRJM6sMIuX9Ay"
+        },
+        "options": {}
+      },
+      "id": "b5f1f34b-271e-4464-accb-1922e8b4b61d",
+      "name": "Upload audio",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        480,
+        96
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "cP31C4OQff8o9A6m",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Ideator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ideator": {
+      "main": [
+        [
+          {
+            "node": "Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Script": {
+      "main": [
+        [
+          {
+            "node": "Splitting into 6 seconds",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Audio Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Splitting into 6 seconds": {
+      "main": [
+        [
+          {
+            "node": "Prompt Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt Generator": {
+      "main": [
+        [
+          {
+            "node": "Generate an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate an image": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Share folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Share folder": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audio Generator": {
+      "main": [
+        [
+          {
+            "node": "Upload audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ccf2e1c7-78a7-429e-9507-ebe16be19706",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ccd5ed719df3c525deed54b4464181f1cfee82d2ca809015573a154f15751e86"
+  },
+  "nodeGroups": [],
+  "id": "rYKDJVhXPpYDsleR",
+  "tags": []
+}

@@ -1,0 +1,344 @@
+{
+  "name": "Part 2: YT Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "4205f1a4-7a24-4796-bbe9-5574a7d35689",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        16
+      ],
+      "id": "a4e6f707-b6fb-4baa-a17a-04d6c2c2882a",
+      "name": "Webhook",
+      "webhookId": "4205f1a4-7a24-4796-bbe9-5574a7d35689"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1-0lm2Okvi32r6ObXZ_w_G4_daTiREtnV",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        704,
+        0
+      ],
+      "id": "582d167a-a296-47b2-a971-c5fc1fb9bfd6",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "jARQwis1Kb0Fyjb2",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "first video",
+        "regionCode": "BD",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        0
+      ],
+      "id": "b4df6140-2372-4307-982f-1c5671436c18",
+      "name": "Upload a video",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "rtOLkKPA455Wlnwn",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.video.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1520,
+        0
+      ],
+      "id": "dcde8a19-cfa5-438f-bfa9-b7089f69c38b",
+      "name": "HTTP Request5"
+    },
+    {
+      "parameters": {
+        "url": "https://api-singapore.klingai.com/v1/videos/image2video/897713422840758329",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer api-key-kling-7nl653dugJsU4P3zSuzfEixcQQFR7_l4dSeh0HgPMt4"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        16
+      ],
+      "id": "c536f4f7-d06f-4334-bd33-8f206c4e04de",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9d4f0e75-ddf0-4975-afe9-7582c9801cf4",
+              "leftValue": "={{ $json.data.task_status }}",
+              "rightValue": "succeed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        16
+      ],
+      "id": "1064b88f-454d-4f59-9358-6d1827b5f379",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://queue.fal.run/fal-ai/ffmpeg-api/merge-audio-video",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Key fal_sk_dad509d1bf66497eaafa266f99d37601:2f8b0b3d703b8abdfa4b7f76a1de678b"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "video_url",
+              "value": "https://storage.googleapis.com/falserverless/example_inputs/ffmpeg-video.mp4"
+            },
+            {
+              "name": "audio_url",
+              "value": "https://storage.googleapis.com/falserverless/example_inputs/ffmpeg-audio.wav"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        928,
+        0
+      ],
+      "id": "f880e555-2a41-45d9-b91e-c518cad9f249",
+      "name": "Audio & video Merge korar request"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.status_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Key c81af15b-0e79-48a1-a62d-f83f6c4f00a4:c32df8bc1e9e14b2ec18d8224397f2d3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "67272d3c-984f-4340-ab0e-36a1eea2978d",
+      "name": "status check korbe- kaj ta sesh hoyeche ki na"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.response_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Key c81af15b-0e79-48a1-a62d-f83f6c4f00a4:c32df8bc1e9e14b2ec18d8224397f2d3"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1328,
+        0
+      ],
+      "id": "1d043a7c-65cc-47fd-a486-33366db6d7db",
+      "name": "Final output ta she niye ashbe"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Audio & video Merge korar request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request5": {
+      "main": [
+        [
+          {
+            "node": "Upload a video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audio & video Merge korar request": {
+      "main": [
+        [
+          {
+            "node": "status check korbe- kaj ta sesh hoyeche ki na",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "status check korbe- kaj ta sesh hoyeche ki na": {
+      "main": [
+        [
+          {
+            "node": "Final output ta she niye ashbe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final output ta she niye ashbe": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "dc1624d0-012f-43e3-9f6d-5bc7908fcc0f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ff72b27dc1a058c133be86570c2bc56676191c089a621dfc1b75f3a332df8089"
+  },
+  "nodeGroups": [],
+  "id": "G3htMEw7swa60w7W",
+  "tags": []
+}
